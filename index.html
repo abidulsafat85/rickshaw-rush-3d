@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛺 Rickshaw Rush - 3D Rickshaw Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* HUD Overlay */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 20px 30px;
+        }
+
+        .hud-panel {
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 14px 22px;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .hud-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 4px;
+        }
+
+        .hud-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        #score-panel .hud-value {
+            color: #FFD700;
+        }
+
+        #speed-panel .hud-value {
+            color: #00E5FF;
+        }
+
+        #time-panel .hud-value {
+            color: #FF6B6B;
+        }
+
+        #mission-panel {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        #mission-text {
+            font-size: 16px;
+            color: #FFFFFF;
+        }
+
+        #mission-text.pickup {
+            color: #4FC3F7;
+        }
+
+        #mission-text.dropoff {
+            color: #81C784;
+        }
+
+        /* Speedometer bar */
+        #speed-bar-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #speed-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00E5FF, #FF6B6B);
+            border-radius: 4px;
+            transition: width 0.1s ease;
+        }
+
+        /* Controls hint */
+        #controls-hint {
+            position: fixed;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            letter-spacing: 1px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Start screen */
+        #start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a2e 0%, #1a0a3e 50%, #2a1a0a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.8s ease;
+        }
+
+        #start-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #start-screen h1 {
+            font-size: 72px;
+            color: #FFD700;
+            text-shadow: 0 0 40px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+        }
+
+        #start-screen .emoji-title {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: bounce 2s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        #start-screen .subtitle {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 50px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        #start-btn {
+            padding: 18px 60px;
+            font-size: 22px;
+            font-weight: 700;
+            color: #000;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.4);
+            transition: all 0.3s ease;
+            pointer-events: all;
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(255, 215, 0, 0.6);
+        }
+
+        .controls-info {
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            text-align: center;
+            line-height: 2;
+        }
+
+        .controls-info kbd {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 12px;
+            border-radius: 6px;
+            margin: 0 4px;
+            font-family: monospace;
+            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Game Over */
+        #game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #game-over.show {
+            display: flex;
+        }
+
+        #game-over h2 {
+            font-size: 56px;
+            color: #FF6B6B;
+            margin-bottom: 20px;
+        }
+
+        #final-score {
+            font-size: 36px;
+            color: #FFD700;
+            margin-bottom: 40px;
+        }
+
+        /* Notification popup */
+        #notification {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(0, 0, 0, 0.8);
+            color: #4FC3F7;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            z-index: 50;
+            pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            border: 1px solid rgba(79, 195, 247, 0.3);
+        }
+
+        #notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Mini map */
+        #minimap {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 10;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        #minimap-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Combo display */
+        #combo {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFD700;
+            font-size: 24px;
+            font-weight: 700;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #combo.active {
+            opacity: 1;
+        }
+
+        /* Mobile controls */
+        #mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .mobile-btn-group {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .mobile-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: all;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        @media (max-width: 768px) {
+            #mobile-controls { display: block; }
+            #controls-hint { display: none; }
+            #start-screen h1 { font-size: 42px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div id="start-screen">
+    <div class="emoji-title">🛺</div>
+    <h1>RICKSHAW RUSH</h1>
+    <div class="subtitle">3D City Racing Game</div>
+    <button id="start-btn" onclick="startGame()">START GAME</button>
+    <div class="controls-info">
+        <kbd>W</kbd> / <kbd>↑</kbd> Accelerate &nbsp;&nbsp;
+        <kbd>S</kbd> / <kbd>↓</kbd> Brake<br>
+        <kbd>A</kbd> / <kbd>←</kbd> Turn Left &nbsp;&nbsp;
+        <kbd>D</kbd> / <kbd>→</kbd> Turn Right<br>
+        <kbd>Space</kbd> Handbrake &nbsp;&nbsp;
+        <kbd>C</kbd> Change Camera
+    </div>
+</div>
+
+<!-- Game Over Screen -->
+<div id="game-over">
+    <h2>💥 GAME OVER</h2>
+    <div id="final-score">Score: 0</div>
+    <button id="start-btn" onclick="restartGame()" style="pointer-events:all">PLAY AGAIN</button>
+</div>
+
+<!-- HUD -->
+<div id="hud" style="display:none;">
+    <div id="hud-top">
+        <div class="hud-panel" id="score-panel">
+            <div class="hud-label">Score</div>
+            <div class="hud-value" id="score-display">0</div>
+        </div>
+        <div class="hud-panel" id="time-panel">
+            <div class="hud-label">Time</div>
+            <div class="hud-value" id="time-display">2:00</div>
+        </div>
+        <div class="hud-panel" id="speed-panel">
+            <div class="hud-label">Speed</div>
+            <div class="hud-value" id="speed-display">0 <span style="font-size:14px">km/h</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Mission Panel -->
+<div id="mission-panel" class="hud-panel" style="display:none;">
+    <div id="mission-text">Find a passenger! 🔍</div>
+</div>
+
+<!-- Speed Bar -->
+<div id="speed-bar-container" style="display:none;">
+    <div id="speed-bar"></div>
+</div>
+
+<!-- Controls Hint -->
+<div id="controls-hint" style="display:none;">
+    WASD or Arrow Keys to drive • SPACE for handbrake • C for camera
+</div>
+
+<!-- Notification -->
+<div id="notification"></div>
+
+<!-- Combo -->
+<div id="combo"></div>
+
+<!-- Mini Map -->
+<div id="minimap" style="display:none;">
+    <canvas id="minimap-canvas" width="160" height="160"></canvas>
+</div>
+
+<!-- Mobile Controls -->
+<div id="mobile-controls">
+    <div class="mobile-btn-group">
+        <div style="display:flex;gap:10px;">
+            <div class="mobile-btn" id="m-left">◀</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;align-items:center;">
+            <div class="mobile-btn" id="m-up">▲</div>
+            <div class="mobile-btn" id="m-down">▼</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <div class="mobile-btn" id="m-right">▶</div>
+        </div>
+    </div>
+</div>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// ============================================================
+// RICKSHAW RUSH - 3D Rickshaw Game
+// ============================================================
+
+// ---- GAME STATE ----
+let gameState = 'menu'; // menu, playing, gameover
+let score = 0;
+let timeLeft = 120; // 2 minutes
+let speed = 0;
+let maxSpeed = 1.2;
+let acceleration = 0.015;
+let braking = 0.025;
+let friction = 0.005;
+let turnSpeed = 0.04;
+let rickshawAngle = 0;
+let combo = 0;
+let cameraMode = 0; // 0=follow, 1=top, 2=side
+let passengers = [];
+let currentMission = null;
+let buildings = [];
+let trees = [];
+let trafficVehicles = [];
+let decorations = [];
+let collisionCooldown = 0;
+
+// ---- INPUT ----
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; keys[e.code] = true; });
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys[e.code] = false; });
+
+// ---- THREE.JS SETUP ----
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB);
+scene.fog = new THREE.FogExp2(0x87CEEB, 0.008);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+// ---- LIGHTING ----
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xFFF5E1, 1.0);
+sunLight.position.set(50, 80, 50);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 0.5;
+sunLight.shadow.camera.far = 200;
+sunLight.shadow.camera.left = -100;
+sunLight.shadow.camera.right = 100;
+sunLight.shadow.camera.top = 100;
+sunLight.shadow.camera.bottom = -100;
+scene.add(sunLight);
+
+const hemisphereLight = new THREE.HemisphereLight(0x87CEEB, 0x556B2F, 0.3);
+scene.add(hemisphereLight);
+
+// ---- GROUND ----
+function createGround() {
+    const groundGeo = new THREE.PlaneGeometry(400, 400);
+    const groundMat = new THREE.MeshLambertMaterial({ color: 0x4a7c4f });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+}
+
+// ---- ROADS ----
+function createRoads() {
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x999999 });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xFFFF00 });
+
+    // Main roads - grid pattern
+    const roadPositions = [-60, -20, 20, 60];
+
+    // Horizontal roads
+    roadPositions.forEach(z => {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 14), roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(0, 0.01, z);
+        scene.add(road);
+
+        // Sidewalks
+        [-8.5, 8.5].forEach(offset => {
+            const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(400, 3), sidewalkMat);
+            sidewalk.rotation.x = -Math.PI / 2;
+            sidewalk.position.set(0, 0.02, z + offset);
+            scene.add(sidewalk);
+        });
+
+        // Center line (dashed)
+        for (let x = -190; x < 190; x += 8) {
+            const line = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.3), lineMat);
+            line.rotation.x = -Math.PI / 2;
+            line.position.set(x, 0.03, z);
+            scene.add(line);
+        }
+    });
+
+    // Vertical roads
+    roadPositions.forEach(x => {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(14, 400), roadMat);
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(x, 0.01, 0);
+        scene.add(road);
+
+        [-8.5, 8.5].forEach(offset => {
+            const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(3, 400), sidewalkMat);
+            sidewalk.rotation.x = -Math.PI / 2;
+            sidewalk.position.set(x + offset, 0.02, 0);
+            scene.add(sidewalk);
+        });
+
+        for (let z = -190; z < 190; z += 8) {
+            const line = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 4), lineMat);
+            line.rotation.x = -Math.PI / 2;
+            line.position.set(x, 0.03, z);
+            scene.add(line);
+        }
+    });
+}
+
+// ---- RICKSHAW MODEL ----
+let rickshaw;
+function createRickshaw() {
+    rickshaw = new THREE.Group();
+
+    // Main body/chassis
+    const bodyMat = new THREE.MeshPhongMaterial({ color: 0x228B22, shininess: 80 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1, 2.5), bodyMat);
+    body.position.y = 0.8;
+    body.castShadow = true;
+    rickshaw.add(body);
+
+    // Roof
+    const roofMat = new THREE.MeshPhongMaterial({ color: 0x1a6e1a, shininess: 60 });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 2.2), roofMat);
+    roof.position.set(0, 1.6, -0.15);
+    roof.castShadow = true;
+    rickshaw.add(roof);
+
+    // Roof supports (4 pillars)
+    const pillarMat = new THREE.MeshPhongMaterial({ color: 0x888888 });
+    [[-0.65, -1.1], [-0.65, 0.8], [0.65, -1.1], [0.65, 0.8]].forEach(([x, z]) => {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8), pillarMat);
+        pillar.position.set(x, 1.25, z);
+        rickshaw.add(pillar);
+    });
+
+    // Front section (driver area) - slightly angled
+    const frontMat = new THREE.MeshPhongMaterial({ color: 0x2E8B2E });
+    const front = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.8), frontMat);
+    front.position.set(0, 0.7, 1.3);
+    front.castShadow = true;
+    rickshaw.add(front);
+
+    // Windshield
+    const glassMat = new THREE.MeshPhongMaterial({
+        color: 0x88ccff,
+        transparent: true,
+        opacity: 0.5,
+        shininess: 100
+    });
+    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), glassMat);
+    windshield.position.set(0, 1.15, 1.3);
+    windshield.rotation.x = -0.3;
+    rickshaw.add(windshield);
+
+    // Headlights
+    const lightMat = new THREE.MeshPhongMaterial({ color: 0xFFFF88, emissive: 0xFFFF00, emissiveIntensity: 0.3 });
+    [-0.5, 0.5].forEach(x => {
+        const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), lightMat);
+        headlight.position.set(x, 0.6, 1.75);
+        rickshaw.add(headlight);
+    });
+
+    // Tail lights
+    const tailMat = new THREE.MeshPhongMaterial({ color: 0xFF0000, emissive: 0xFF0000, emissiveIntensity: 0.2 });
+    [-0.6, 0.6].forEach(x => {
+        const taillight = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), tailMat);
+        taillight.position.set(x, 0.6, -1.3);
+        rickshaw.add(taillight);
+    });
+
+    // Wheels
+    const wheelMat = new THREE.MeshPhongMaterial({ color: 0x222222 });
+    const hubMat = new THREE.MeshPhongMaterial({ color: 0xCCCCCC });
+
+    // Front wheel (single)
+    const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16), wheelMat);
+    frontWheel.rotation.z = Math.PI / 2;
+    frontWheel.position.set(0, 0.3, 1.5);
+    frontWheel.castShadow = true;
+    rickshaw.add(frontWheel);
+
+    const frontHub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8), hubMat);
+    frontHub.rotation.z = Math.PI / 2;
+    frontHub.position.set(0, 0.3, 1.5);
+    rickshaw.add(frontHub);
+
+    // Rear wheels (two)
+    [-0.8, 0.8].forEach(x => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16), wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.35, -0.8);
+        wheel.castShadow = true;
+        rickshaw.add(wheel);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.27, 8), hubMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.set(x, 0.35, -0.8);
+        rickshaw.add(hub);
+    });
+
+    // Seat cushion (passenger area)
+    const seatMat = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, 1.2), seatMat);
+    seat.position.set(0, 0.45, -0.2);
+    rickshaw.add(seat);
+
+    // Back rest
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 0.12), seatMat);
+    backrest.position.set(0, 0.8, -1.0);
+    rickshaw.add(backrest);
+
+    // Handlebar
+    const handleMat = new THREE.MeshPhongMaterial({ color: 0x666666 });
+    const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), handleMat);
+    handlebar.rotation.z = Math.PI / 2;
+    handlebar.position.set(0, 1.1, 1.5);
+    rickshaw.add(handlebar);
+
+    // Side guards / running board
+    const guardMat = new THREE.MeshPhongMaterial({ color: 0x1a5e1a });
+    [-0.75, 0.75].forEach(x => {
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 2.0), guardMat);
+        guard.position.set(x, 0.5, 0);
+        rickshaw.add(guard);
+    });
+
+    rickshaw.position.set(0, 0, 0);
+    scene.add(rickshaw);
+}
+
+// ---- BUILDINGS ----
+function createBuildings() {
+    const buildingColors = [
+        0xE8D5B7, 0xD4A574, 0xC9B8A0, 0xBFA98F,
+        0xF5E6D3, 0xE0C8A8, 0xD2B48C, 0xCDAA7D,
+        0xFFF8DC, 0xFAEBD7, 0xBBAAAA, 0xA0522D
+    ];
+
+    const windowMat = new THREE.MeshPhongMaterial({
+        color: 0x88CCFF,
+        emissive: 0x224466,
+        emissiveIntensity: 0.2,
+        shininess: 100
+    });
+
+    // Place buildings in grid blocks (between roads)
+    const blocks = [];
+    const roadPos = [-60, -20, 20, 60];
+
+    for (let i = 0; i < roadPos.length - 1; i++) {
+        for (let j = 0; j < roadPos.length - 1; j++) {
+            blocks.push({
+                minX: roadPos[i] + 10,
+                maxX: roadPos[i + 1] - 10,
+                minZ: roadPos[j] + 10,
+                maxZ: roadPos[j + 1] - 10
+            });
+        }
+    }
+
+    // Also add buildings outside the main grid
+    const outerPositions = [
+        { x: -100, z: -100 }, { x: -100, z: 0 }, { x: -100, z: 100 },
+        { x: 100, z: -100 }, { x: 100, z: 0 }, { x: 100, z: 100 },
+        { x: 0, z: -100 }, { x: 0, z: 100 },
+        { x: -140, z: -50 }, { x: -140, z: 50 },
+        { x: 140, z: -50 }, { x: 140, z: 50 },
+    ];
+
+    blocks.forEach(block => {
+        const numBuildings = 2 + Math.floor(Math.random() * 3);
+        for (let b = 0; b < numBuildings; b++) {
+            const w = 4 + Math.random() * 8;
+            const h = 5 + Math.random() * 20;
+            const d = 4 + Math.random() * 8;
+            const x = block.minX + Math.random() * (block.maxX - block.minX - w);
+            const z = block.minZ + Math.random() * (block.maxZ - block.minZ - d);
+
+            const color = buildingColors[Math.floor(Math.random() * buildingColors.length)];
+            const buildingMat = new THREE.MeshPhongMaterial({ color });
+
+            const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
+            building.position.set(x + w / 2, h / 2, z + d / 2);
+            building.castShadow = true;
+            building.receiveShadow = true;
+            scene.add(building);
+            buildings.push({ mesh: building, w, h, d });
+
+            // Windows
+            const windowRows = Math.floor(h / 3);
+            const windowCols = Math.floor(w / 2.5);
+            for (let row = 0; row < windowRows; row++) {
+                for (let col = 0; col < windowCols; col++) {
+                    // Front windows
+                    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.5), windowMat);
+                    win.position.set(
+                        x + 1.5 + col * 2.5,
+                        2 + row * 3,
+                        z + d + 0.01
+                    );
+                    scene.add(win);
+
+                    // Back windows
+                    const win2 = win.clone();
+                    win2.position.z = z - 0.01;
+                    win2.rotation.y = Math.PI;
+                    scene.add(win2);
+                }
+            }
+        }
+    });
+
+    outerPositions.forEach(pos => {
+        const w = 6 + Math.random() * 12;
+        const h = 8 + Math.random() * 25;
+        const d = 6 + Math.random() * 12;
+        const color = buildingColors[Math.floor(Math.random() * buildingColors.length)];
+        const buildingMat = new THREE.MeshPhongMaterial({ color });
+        const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
+        building.position.set(pos.x, h / 2, pos.z);
+        building.castShadow = true;
+        scene.add(building);
+        buildings.push({ mesh: building, w, h, d });
+    });
+}
+
+// ---- TREES ----
+function createTrees() {
+    const treeTrunkMat = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+    const treeLeafColors = [0x228B22, 0x2E8B57, 0x3CB371, 0x006400];
+
+    for (let i = 0; i < 100; i++) {
+        const x = (Math.random() - 0.5) * 350;
+        const z = (Math.random() - 0.5) * 350;
+
+        // Don't place on roads
+        const onRoad = [-60, -20, 20, 60].some(r =>
+            (Math.abs(x - r) < 9 || Math.abs(z - r) < 9)
+        );
+        if (onRoad) continue;
+
+        const tree = new THREE.Group();
+
+        // Trunk
+        const trunkH = 1.5 + Math.random() * 2;
+        const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.25, trunkH, 8),
+            treeTrunkMat
+        );
+        trunk.position.y = trunkH / 2;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        // Leaves (layered cones for a nice look)
+        const leafColor = treeLeafColors[Math.floor(Math.random() * treeLeafColors.length)];
+        const leafMat = new THREE.MeshPhongMaterial({ color: leafColor });
+
+        for (let layer = 0; layer < 3; layer++) {
+            const radius = 1.8 - layer * 0.4;
+            const cone = new THREE.Mesh(
+                new THREE.ConeGeometry(radius, 2, 8),
+                leafMat
+            );
+            cone.position.y = trunkH + layer * 1.2;
+            cone.castShadow = true;
+            tree.add(cone);
+        }
+
+        tree.position.set(x, 0, z);
+        scene.add(tree);
+        trees.push(tree);
+    }
+}
+
+// ---- TRAFFIC VEHICLES ----
+function createTrafficVehicle() {
+    const vehicle = new THREE.Group();
+    const colors = [0xFF4444, 0x4444FF, 0xFFFF44, 0xFF8800, 0xFFFFFF, 0x44FF44];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    const carMat = new THREE.MeshPhongMaterial({ color });
+
+    // Car body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 3), carMat);
+    body.position.y = 0.6;
+    body.castShadow = true;
+    vehicle.add(body);
+
+    // Car roof
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 1.5), carMat);
+    roof.position.set(0, 1.2, -0.3);
+    roof.castShadow = true;
+    vehicle.add(roof);
+
+    // Wheels
+    const wheelMat = new THREE.MeshPhongMaterial({ color: 0x222222 });
+    [[-0.7, 1], [-0.7, -1], [0.7, 1], [0.7, -1]].forEach(([x, z]) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.2, 8), wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.25, z);
+        vehicle.add(wheel);
+    });
+
+    // Pick a road and direction
+    const roads = [-60, -20, 20, 60];
+    const isHorizontal = Math.random() > 0.5;
+    const roadIdx = Math.floor(Math.random() * roads.length);
+    const roadVal = roads[roadIdx];
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const spd = 0.15 + Math.random() * 0.25;
+    const laneOffset = (Math.random() > 0.5 ? 2.5 : -2.5);
+
+    if (isHorizontal) {
+        vehicle.position.set(dir * -180, 0, roadVal + laneOffset);
+        vehicle.rotation.y = dir > 0 ? 0 : Math.PI;
+        vehicle.userData = { dir, speed: spd, axis: 'x', isHorizontal: true };
+    } else {
+        vehicle.position.set(roadVal + laneOffset, 0, dir * -180);
+        vehicle.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        vehicle.userData = { dir, speed: spd, axis: 'z', isHorizontal: false };
+    }
+
+    scene.add(vehicle);
+    trafficVehicles.push(vehicle);
+}
+
+// ---- PASSENGERS ----
+function createPassenger(x, z) {
+    const passenger = new THREE.Group();
+
+    // Body
+    const bodyMat = new THREE.MeshPhongMaterial({
+        color: [0xFF6B6B, 0x6B6BFF, 0xFFB347, 0xFF69B4, 0x77DD77][Math.floor(Math.random() * 5)]
+    });
+    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.0, 8), bodyMat);
+    bodyMesh.position.y = 0.8;
+    passenger.add(bodyMesh);
+
+    // Head
+    const skinMat = new THREE.MeshPhongMaterial({ color: 0xDEB887 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), skinMat);
+    head.position.y = 1.55;
+    passenger.add(head);
+
+    // Indicator ring (glowing)
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x00FF00 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 16), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.05;
+    passenger.add(ring);
+
+    // Floating arrow
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0x00FF00 });
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 4), arrowMat);
+    arrow.position.y = 2.5;
+    arrow.rotation.x = Math.PI;
+    passenger.add(arrow);
+
+    passenger.position.set(x, 0, z);
+    passenger.userData = { isPickedUp: false };
+    scene.add(passenger);
+    return passenger;
+}
+
+// ---- DROP-OFF MARKERS ----
+let dropoffMarker = null;
+function createDropoffMarker(x, z) {
+    if (dropoffMarker) scene.remove(dropoffMarker);
+
+    dropoffMarker = new THREE.Group();
+
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xFF4444, transparent: true, opacity: 0.6 });
+    const marker = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 16), markerMat);
+    marker.position.y = 0.1;
+    dropoffMarker.add(marker);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xFF4444 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.08, 8, 16), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.15;
+    dropoffMarker.add(ring);
+
+    // Floating arrow
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xFF4444 });
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), arrowMat);
+    arrow.position.y = 3;
+    arrow.rotation.x = Math.PI;
+    dropoffMarker.add(arrow);
+
+    dropoffMarker.position.set(x, 0, z);
+    scene.add(dropoffMarker);
+}
+
+// ---- STREET DECORATIONS ----
+function createDecorations() {
+    // Street lights
+    const poleMat = new THREE.MeshPhongMaterial({ color: 0x555555 });
+    const lampMat = new THREE.MeshPhongMaterial({ color: 0xFFFF88, emissive: 0xFFFF00, emissiveIntensity: 0.3 });
+
+    const roads = [-60, -20, 20, 60];
+    roads.forEach(r => {
+        for (let pos = -180; pos <= 180; pos += 30) {
+            // Along horizontal road
+            const pole1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5, 6), poleMat);
+            pole1.position.set(pos, 2.5, r + 8);
+            scene.add(pole1);
+
+            const lamp1 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), lampMat);
+            lamp1.position.set(pos, 5.2, r + 8);
+            scene.add(lamp1);
+        }
+    });
+
+    // Traffic cones
+    const coneMat = new THREE.MeshPhongMaterial({ color: 0xFF6600 });
+    for (let i = 0; i < 20; i++) {
+        const x = (Math.random() - 0.5) * 300;
+        const z = (Math.random() - 0.5) * 300;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 8), coneMat);
+        cone.position.set(x, 0.3, z);
+        scene.add(cone);
+    }
+}
+
+// ---- MISSION SYSTEM ----
+function spawnNewMission() {
+    // Clean up old passengers
+    passengers.forEach(p => scene.remove(p));
+    passengers = [];
+
+    // Place passenger near a road
+    const roads = [-60, -20, 20, 60];
+    const road1 = roads[Math.floor(Math.random() * roads.length)];
+    const pos1 = -80 + Math.random() * 160;
+    const isOnX = Math.random() > 0.5;
+
+    const px = isOnX ? pos1 : road1 + 9;
+    const pz = isOnX ? road1 + 9 : pos1;
+
+    const passenger = createPassenger(px, pz);
+    passengers.push(passenger);
+
+    // Drop-off location
+    const road2 = roads[Math.floor(Math.random() * roads.length)];
+    const pos2 = -80 + Math.random() * 160;
+    const dx = isOnX ? pos2 : road2 - 9;
+    const dz = isOnX ? road2 - 9 : pos2;
+
+    currentMission = {
+        passenger,
+        pickupX: px,
+        pickupZ: pz,
+        dropoffX: dx,
+        dropoffZ: dz,
+        pickedUp: false,
+        distance: Math.sqrt((dx - px) ** 2 + (dz - pz) ** 2)
+    };
+
+    updateMissionUI();
+}
+
+function updateMissionUI() {
+    const missionEl = document.getElementById('mission-text');
+    if (!currentMission) {
+        missionEl.textContent = 'Find a passenger! 🔍';
+        missionEl.className = '';
+        return;
+    }
+    if (!currentMission.pickedUp) {
+        const dist = getDistance(rickshaw.position, { x: currentMission.pickupX, z: currentMission.pickupZ });
+        missionEl.textContent = `🧑 Pick up passenger (${Math.round(dist)}m away)`;
+        missionEl.className = 'pickup';
+    } else {
+        const dist = getDistance(rickshaw.position, { x: currentMission.dropoffX, z: currentMission.dropoffZ });
+        missionEl.textContent = `📍 Drop off passenger (${Math.round(dist)}m away)`;
+        missionEl.className = 'dropoff';
+    }
+}
+
+function getDistance(a, b) {
+    return Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
+}
+
+// ---- COLLISION DETECTION ----
+function checkCollisions() {
+    if (collisionCooldown > 0) {
+        collisionCooldown--;
+        return false;
+    }
+
+    const rx = rickshaw.position.x;
+    const rz = rickshaw.position.z;
+
+    // Check traffic vehicles
+    for (const vehicle of trafficVehicles) {
+        const dx = rx - vehicle.position.x;
+        const dz = rz - vehicle.position.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 2.5) {
+            return true;
+        }
+    }
+
+    // Check buildings
+    for (const b of buildings) {
+        const bx = b.mesh.position.x;
+        const bz = b.mesh.position.z;
+        const halfW = b.w / 2 + 1;
+        const halfD = b.d / 2 + 1;
+
+        if (rx > bx - halfW && rx < bx + halfW && rz > bz - halfD && rz < bz + halfD) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// ---- NOTIFICATIONS ----
+function showNotification(text, color) {
+    const el = document.getElementById('notification');
+    el.textContent = text;
+    el.style.color = color || '#4FC3F7';
+    el.style.borderColor = (color || '#4FC3F7') + '4D';
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ---- MINIMAP ----
+const minimapCtx = document.getElementById('minimap-canvas').getContext('2d');
+function updateMinimap() {
+    const ctx = minimapCtx;
+    const w = 160, h = 160;
+    const scale = 0.4;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+
+    // Draw roads
+    ctx.strokeStyle = 'rgba(100,100,100,0.7)';
+    ctx.lineWidth = 3;
+    [-60, -20, 20, 60].forEach(r => {
+        // Horizontal
+        const rz = cy + (r - rickshaw.position.z) * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, rz);
+        ctx.lineTo(w, rz);
+        ctx.stroke();
+
+        // Vertical
+        const rx = cx + (r - rickshaw.position.x) * scale;
+        ctx.beginPath();
+        ctx.moveTo(rx, 0);
+        ctx.lineTo(rx, h);
+        ctx.stroke();
+    });
+
+    // Draw buildings
+    ctx.fillStyle = 'rgba(150, 130, 100, 0.5)';
+    buildings.forEach(b => {
+        const bx = cx + (b.mesh.position.x - rickshaw.position.x) * scale;
+        const bz = cy + (b.mesh.position.z - rickshaw.position.z) * scale;
+        const bw = b.w * scale;
+        const bd = b.d * scale;
+        ctx.fillRect(bx - bw / 2, bz - bd / 2, bw, bd);
+    });
+
+    // Draw passenger / dropoff
+    if (currentMission) {
+        if (!currentMission.pickedUp) {
+            const px = cx + (currentMission.pickupX - rickshaw.position.x) * scale;
+            const pz = cy + (currentMission.pickupZ - rickshaw.position.z) * scale;
+            ctx.fillStyle = '#00FF00';
+            ctx.beginPath();
+            ctx.arc(px, pz, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            const dx = cx + (currentMission.dropoffX - rickshaw.position.x) * scale;
+            const dz = cy + (currentMission.dropoffZ - rickshaw.position.z) * scale;
+            ctx.fillStyle = '#FF4444';
+            ctx.beginPath();
+            ctx.arc(dx, dz, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // Draw traffic
+    ctx.fillStyle = '#FFFF00';
+    trafficVehicles.forEach(v => {
+        const vx = cx + (v.position.x - rickshaw.position.x) * scale;
+        const vz = cy + (v.position.z - rickshaw.position.z) * scale;
+        ctx.fillRect(vx - 2, vz - 2, 4, 4);
+    });
+
+    // Draw rickshaw (center)
+    ctx.fillStyle = '#00E5FF';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Direction indicator
+    ctx.strokeStyle = '#00E5FF';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(rickshawAngle) * 12, cy - Math.cos(rickshawAngle) * 12);
+    ctx.stroke();
+}
+
+// ---- CAMERA SYSTEM ----
+function updateCamera() {
+    if (!rickshaw) return;
+
+    const rx = rickshaw.position.x;
+    const ry = rickshaw.position.y;
+    const rz = rickshaw.position.z;
+
+    if (cameraMode === 0) {
+        // Chase camera
+        const camDist = 8;
+        const camHeight = 5;
+        const targetX = rx - Math.sin(rickshawAngle) * camDist;
+        const targetZ = rz - Math.cos(rickshawAngle) * camDist;
+
+        camera.position.x += (targetX - camera.position.x) * 0.08;
+        camera.position.y += (camHeight - camera.position.y) * 0.08;
+        camera.position.z += (targetZ - camera.position.z) * 0.08;
+        camera.lookAt(rx, ry + 1.5, rz);
+    } else if (cameraMode === 1) {
+        // Birds eye
+        camera.position.set(rx, 40, rz + 5);
+        camera.lookAt(rx, 0, rz);
+    } else {
+        // Cinematic side
+        const angle = Date.now() * 0.0003;
+        camera.position.set(
+            rx + Math.cos(angle) * 12,
+            6,
+            rz + Math.sin(angle) * 12
+        );
+        camera.lookAt(rx, ry + 1, rz);
+    }
+}
+
+// ---- GAME LOOP ----
+let lastTime = 0;
+let timerAccumulator = 0;
+
+function gameLoop(timestamp) {
+    requestAnimationFrame(gameLoop);
+
+    const deltaTime = Math.min((timestamp - lastTime) / 1000, 0.05);
+    lastTime = timestamp;
+
+    if (gameState !== 'playing') {
+        renderer.render(scene, camera);
+        return;
+    }
+
+    // ---- Timer ----
+    timerAccumulator += deltaTime;
+    if (timerAccumulator >= 1) {
+        timerAccumulator -= 1;
+        timeLeft--;
+        document.getElementById('time-display').textContent =
+            `${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}`;
+
+        if (timeLeft <= 0) {
+            gameOver();
+            return;
+        }
+
+        if (timeLeft <= 30) {
+            document.getElementById('time-display').style.color = '#FF4444';
+        }
+    }
+
+    // ---- Input & Physics ----
+    const isForward = keys['w'] || keys['arrowup'];
+    const isBackward = keys['s'] || keys['arrowdown'];
+    const isLeft = keys['a'] || keys['arrowleft'];
+    const isRight = keys['d'] || keys['arrowright'];
+    const isHandbrake = keys[' '] || keys['Space'];
+
+    if (isForward) {
+        speed = Math.min(speed + acceleration, maxSpeed);
+    } else if (isBackward) {
+        speed = Math.max(speed - braking, -maxSpeed * 0.4);
+    } else {
+        // Friction
+        if (speed > 0) speed = Math.max(0, speed - friction);
+        if (speed < 0) speed = Math.min(0, speed + friction);
+    }
+
+    if (isHandbrake) {
+        speed *= 0.95;
+        if (Math.abs(speed) < 0.01) speed = 0;
+    }
+
+    // Turning (only when moving)
+    if (Math.abs(speed) > 0.01) {
+        const turnFactor = turnSpeed * (speed > 0 ? 1 : -1);
+        if (isLeft) rickshawAngle += turnFactor;
+        if (isRight) rickshawAngle -= turnFactor;
+    }
+
+    // Move rickshaw
+    rickshaw.position.x += Math.sin(rickshawAngle) * speed;
+    rickshaw.position.z += Math.cos(rickshawAngle) * speed;
+    rickshaw.rotation.y = rickshawAngle;
+
+    // Boundary
+    rickshaw.position.x = Math.max(-190, Math.min(190, rickshaw.position.x));
+    rickshaw.position.z = Math.max(-190, Math.min(190, rickshaw.position.z));
+
+    // Rickshaw tilt on turns
+    const targetTilt = 0;
+    if (isLeft && Math.abs(speed) > 0.1) rickshaw.rotation.z = -0.1 * Math.abs(speed);
+    else if (isRight && Math.abs(speed) > 0.1) rickshaw.rotation.z = 0.1 * Math.abs(speed);
+    else rickshaw.rotation.z *= 0.9;
+
+    // ---- Collisions ----
+    if (checkCollisions()) {
+        speed *= -0.5;
+        rickshaw.position.x -= Math.sin(rickshawAngle) * 1.5;
+        rickshaw.position.z -= Math.cos(rickshawAngle) * 1.5;
+        collisionCooldown = 30;
+
+        score = Math.max(0, score - 10);
+        document.getElementById('score-display').textContent = score;
+        showNotification('💥 Crash! -10 points', '#FF6B6B');
+
+        combo = 0;
+        document.getElementById('combo').classList.remove('active');
+    }
+
+    // ---- Traffic AI ----
+    trafficVehicles.forEach((v, i) => {
+        if (v.userData.isHorizontal) {
+            v.position.x += v.userData.dir * v.userData.speed;
+            if (Math.abs(v.position.x) > 200) {
+                v.position.x = v.userData.dir * -200;
+            }
+        } else {
+            v.position.z += v.userData.dir * v.userData.speed;
+            if (Math.abs(v.position.z) > 200) {
+                v.position.z = v.userData.dir * -200;
+            }
+        }
+    });
+
+    // ---- Mission Check ----
+    if (currentMission) {
+        if (!currentMission.pickedUp) {
+            const dist = getDistance(rickshaw.position, {
+                x: currentMission.pickupX,
+                z: currentMission.pickupZ
+            });
+
+            if (dist < 4 && Math.abs(speed) < 0.3) {
+                currentMission.pickedUp = true;
+                scene.remove(currentMission.passenger);
+
+                createDropoffMarker(currentMission.dropoffX, currentMission.dropoffZ);
+                showNotification('🧑 Passenger picked up! Drive to the destination!', '#4FC3F7');
+            }
+
+            // Animate passenger indicator
+            currentMission.passenger.children.forEach(child => {
+                if (child.position.y > 2) {
+                    child.position.y = 2.3 + Math.sin(Date.now() * 0.005) * 0.3;
+                }
+            });
+        } else {
+            const dist = getDistance(rickshaw.position, {
+                x: currentMission.dropoffX,
+                z: currentMission.dropoffZ
+            });
+
+            if (dist < 4 && Math.abs(speed) < 0.3) {
+                // Calculate score based on time and distance
+                const baseScore = Math.round(50 + currentMission.distance * 0.5);
+                combo++;
+
+                const comboMultiplier = Math.min(combo, 5);
+                const earnedScore = baseScore * comboMultiplier;
+
+                score += earnedScore;
+                document.getElementById('score-display').textContent = score;
+
+                // Bonus time
+                timeLeft = Math.min(timeLeft + 15, 180);
+
+                if (dropoffMarker) {
+                    scene.remove(dropoffMarker);
+                    dropoffMarker = null;
+                }
+
+                showNotification(
+                    `✅ +${earnedScore} points! ${comboMultiplier > 1 ? `(${comboMultiplier}x COMBO!)` : ''} +15s ⏰`,
+                    '#81C784'
+                );
+
+                if (combo >= 2) {
+                    const comboEl = document.getElementById('combo');
+                    comboEl.textContent = `🔥 ${combo}x COMBO!`;
+                    comboEl.classList.add('active');
+                }
+
+                // Next mission
+                setTimeout(spawnNewMission, 1500);
+                currentMission = null;
+            }
+
+            // Animate dropoff marker
+            if (dropoffMarker) {
+                dropoffMarker.children.forEach(child => {
+                    if (child.position.y > 2) {
+                        child.position.y = 2.8 + Math.sin(Date.now() * 0.005) * 0.3;
+                    }
+                });
+                dropoffMarker.rotation.y += 0.02;
+            }
+        }
+
+        updateMissionUI();
+    }
+
+    // ---- Update HUD ----
+    const displaySpeed = Math.abs(Math.round(speed * 100));
+    document.getElementById('speed-display').innerHTML = `${displaySpeed} <span style="font-size:14px">km/h</span>`;
+    document.getElementById('speed-bar').style.width = `${(Math.abs(speed) / maxSpeed) * 100}%`;
+
+    // ---- Camera ----
+    updateCamera();
+
+    // ---- Minimap ----
+    updateMinimap();
+
+    // Camera change
+    if (keys['c']) {
+        keys['c'] = false;
+        cameraMode = (cameraMode + 1) % 3;
+        showNotification(
+            ['📷 Chase Camera', '🦅 Bird\'s Eye', '🎬 Cinematic'][cameraMode],
+            '#FFFFFF'
+        );
+    }
+
+    renderer.render(scene, camera);
+}
+
+// ---- GAME MANAGEMENT ----
+function initWorld() {
+    createGround();
+    createRoads();
+    createRickshaw();
+    createBuildings();
+    createTrees();
+    createDecorations();
+
+    // Create initial traffic
+    for (let i = 0; i < 25; i++) {
+        createTrafficVehicle();
+    }
+}
+
+function startGame() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('mission-panel').style.display = 'block';
+    document.getElementById('speed-bar-container').style.display = 'block';
+    document.getElementById('controls-hint').style.display = 'block';
+    document.getElementById('minimap').style.display = 'block';
+
+    gameState = 'playing';
+    score = 0;
+    timeLeft = 120;
+    speed = 0;
+    combo = 0;
+    rickshawAngle = 0;
+
+    document.getElementById('score-display').textContent = '0';
+    document.getElementById('time-display').textContent = '2:00';
+    document.getElementById('time-display').style.color = '#FF6B6B';
+
+    rickshaw.position.set(20, 0, 20);
+
+    // Start missions
+    setTimeout(spawnNewMission, 1000);
+
+    showNotification('🛺 GO! Pick up passengers!', '#FFD700');
+}
+
+function gameOver() {
+    gameState = 'gameover';
+    document.getElementById('game-over').classList.add('show');
+    document.getElementById('final-score').textContent = `Final Score: ${score}`;
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('mission-panel').style.display = 'none';
+    document.getElementById('speed-bar-container').style.display = 'none';
+    document.getElementById('controls-hint').style.display = 'none';
+    document.getElementById('minimap').style.display = 'none';
+
+    showNotification(`🏁 Game Over! Score: ${score}`, '#FFD700');
+}
+
+function restartGame() {
+    document.getElementById('game-over').classList.remove('show');
+
+    // Clear traffic
+    trafficVehicles.forEach(v => scene.remove(v));
+    trafficVehicles = [];
+    for (let i = 0; i < 25; i++) {
+        createTrafficVehicle();
+    }
+
+    // Clear old mission stuff
+    passengers.forEach(p => scene.remove(p));
+    passengers = [];
+    if (dropoffMarker) {
+        scene.remove(dropoffMarker);
+        dropoffMarker = null;
+    }
+    currentMission = null;
+
+    startGame();
+}
+
+// ---- MOBILE CONTROLS ----
+function setupMobileControls() {
+    const btnMap = {
+        'm-up': 'w',
+        'm-down': 's',
+        'm-left': 'a',
+        'm-right': 'd'
+    };
+
+    Object.entries(btnMap).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+            el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+            el.addEventListener('mousedown', () => keys[key] = true);
+            el.addEventListener('mouseup', () => keys[key] = false);
+        }
+    });
+}
+
+// ---- RESIZE HANDLER ----
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---- INIT ----
+initWorld();
+setupMobileControls();
+
+// Position camera for menu
+camera.position.set(30, 20, 30);
+camera.lookAt(0, 0, 0);
+
+// Slow rotate for menu
+function menuRotate() {
+    if (gameState !== 'menu') return;
+    const time = Date.now() * 0.0002;
+    camera.position.x = Math.cos(time) * 40;
+    camera.position.z = Math.sin(time) * 40;
+    camera.position.y = 20;
+    camera.lookAt(0, 2, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(menuRotate);
+}
+menuRotate();
+
+// Start game loop
+requestAnimationFrame(gameLoop);
+
+console.log('🛺 Rickshaw Rush loaded! Click START to play.');
+</script>
+
+</body>
+</html>
